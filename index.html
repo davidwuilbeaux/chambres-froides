@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+<meta charset='UTF-8'>
+<title>Application SRA SRB</title>
+<style>
+ body{font-family:Arial;background:#f4f4f4;margin:0;padding:0}
+ .screen{display:none;padding:20px}
+ .active{display:block}
+ .container{max-width:600px;margin:auto;background:white;padding:20px;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,0.1)}
+ input,select,button{width:100%;padding:10px;margin:10px 0;border-radius:6px;border:1px solid #ccc}
+ button{background:#007bff;color:#fff;cursor:pointer}
+ button:hover{background:#0056b3}
+ table{width:100%;border-collapse:collapse;margin-top:20px}
+ th,td{text-align:center;padding:8px;border-bottom:1px solid #ddd}
+</style>
+</head>
+<body>
+
+<!-- IDENTIFICATION -->
+<div id='screen-identification' class='screen active'>
+<div class='container'>
+<h1>Identification</h1>
+<label>Prénom :</label><input id='prenom'>
+<label>Nom :</label><input id='nom'>
+<button onclick='goClasseScreen()'>Continuer</button>
+</div></div>
+
+<!-- CHOIX CLASSE -->
+<div id='screen-choisir-classe' class='screen'>
+<div class='container'>
+<h1>Choisir la classe</h1>
+<select id='classeSelect'></select>
+<button onclick='validerClasse()'>Valider</button>
+</div></div>
+
+<!-- MENU -->
+<div id='screen-menu' class='screen'>
+<div class='container'>
+<h1>Menu</h1>
+<h3 id='identiteDisplay'></h3>
+<button onclick="openScreen('screen-saisie')">Saisir température</button>
+<button onclick="openScreen('screen-gestion-chambres')">Gérer chambres</button>
+<button onclick="openScreen('screen-gestion-classes')">Gérer classes</button>
+<button onclick="openScreen('screen-historique')">Historique</button>
+<button onclick='changerUtilisateur()' style='background:#d9534f'>Changer utilisateur</button>
+</div></div>
+
+<!-- SAISIE TEMPERATURE -->
+<div id='screen-saisie' class='screen'>
+<div class='container'>
+<h1>Saisie température</h1>
+<select id='saisieChambreSelect'></select>
+<input type='number' id='temperatureInput' step='0.1'>
+<button onclick='enregistrerTemperature()'>Enregistrer</button>
+<button onclick="openScreen('screen-menu')">Retour</button>
+</div></div>
+
+<!-- GESTION CHAMBRES -->
+<div id='screen-gestion-chambres' class='screen'>
+<div class='container'>
+<h1>Chambres froides</h1>
+<input id='newChambreName' placeholder='Nouvelle chambre'>
+<button onclick='secureAddChambre()'>Ajouter</button>
+<select id='deleteChambreSelect'></select>
+<button onclick='secureDeleteChambre()' style='background:#d9534f'>Supprimer</button>
+<button onclick="openScreen('screen-menu')">Retour</button>
+</div></div>
+
+<!-- GESTION CLASSES -->
+<div id='screen-gestion-classes' class='screen'>
+<div class='container'>
+<h1>Classes</h1>
+<input id='newClasseName' placeholder='Nouvelle classe'>
+<button onclick='secureAddClasse()'>Ajouter</button>
+<select id='deleteClasseSelect'></select>
+<button onclick='secureDeleteClasse()' style='background:#d9534f'>Supprimer</button>
+<button onclick="openScreen('screen-menu')">Retour</button>
+</div></div>
+
+<!-- HISTORIQUE -->
+<div id='screen-historique' class='screen'>
+<div class='container'>
+<h1>Historique</h1>
+<select id='filtreChambreSelect'></select>
+<select id='filtreClasseSelect'></select>
+<input id='filtreNom' placeholder='Nom ou prénom'>
+<button onclick='refreshHistorique()'>Filtrer</button>
+<table id='historiqueTable'></table>
+<button onclick="openScreen('screen-menu')">Retour</button>
+</div></div>
+
+<script>
+const PASSWORD='1234';
+let prenomUtilisateur='', nomUtilisateur='', classeUtilisateur='';
+
+function openScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='screen-saisie')updateChambresList();if(id==='screen-gestion-chambres')updateChambresList();if(id==='screen-gestion-classes')updateClassesList();if(id==='screen-historique')refreshHistorique();}
+
+function goClasseScreen(){prenomUtilisateur=document.getElementById('prenom').value.trim();nomUtilisateur=document.getElementById('nom').value.trim();if(!prenomUtilisateur||!nomUtilisateur)return alert('Champs manquants');openScreen('screen-choisir-classe');}
+
+function validerClasse(){classeUtilisateur=document.getElementById('classeSelect').value;if(!classeUtilisateur)return alert('Choisissez une classe');document.getElementById('identiteDisplay').innerText=`${prenomUtilisateur} ${nomUtilisateur} (${classeUtilisateur})`;openScreen('screen-menu');}
+
+function changerUtilisateur(){location.reload();}
+
+// CHAMBRES
+function getChambres(){return JSON.parse(localStorage.getItem('chambres')||'[]');}
+function saveChambres(l){localStorage.setItem('chambres',JSON.stringify(l));}
+function secureAddChambre(){if(prompt('Mot de passe :')!==PASSWORD)return;addChambre();}
+function secureDeleteChambre(){if(prompt('Mot de passe :')!==PASSWORD)return;deleteChambre();}
+function addChambre(){let n=document.getElementById('newChambreName').value.trim();if(!n)return;let l=getChambres();if(l.includes(n))return;l.push(n);saveChambres(l);updateChambresList();}
+function deleteChambre(){let c=document.getElementById('deleteChambreSelect').value;let l=getChambres().filter(x=>x!==c);saveChambres(l);updateChambresList();}
+function updateChambresList(){let l=getChambres();['saisieChambreSelect','deleteChambreSelect','filtreChambreSelect'].forEach(id=>{let s=document.getElementById(id);if(!s)return;s.innerHTML='<option value="">Toutes</option>';l.forEach(c=>{let o=document.createElement('option');o.value=o.textContent=c;s.appendChild(o);});});}
+
+// CLASSES
+function getClasses(){return JSON.parse(localStorage.getItem('classes')||'[]');}
+function saveClasses(l){localStorage.setItem('classes',JSON.stringify(l));}
+function secureAddClasse(){if(prompt('Mot de passe :')!==PASSWORD)return;addClasse();}
+function secureDeleteClasse(){if(prompt('Mot de passe :')!==PASSWORD)return;deleteClasse();}
+function addClasse(){let n=document.getElementById('newClasseName').value.trim();if(!n)return;let l=getClasses();if(l.includes(n))return;l.push(n);saveClasses(l);updateClassesList();}
+function deleteClasse(){let c=document.getElementById('deleteClasseSelect').value;let l=getClasses().filter(x=>x!==c);saveClasses(l);updateClassesList();}
+function updateClassesList(){let l=getClasses();['classeSelect','deleteClasseSelect','filtreClasseSelect'].forEach(id=>{let s=document.getElementById(id);if(!s)return;s.innerHTML='';l.forEach(c=>{let o=document.createElement('option');o.value=o.textContent=c;s.appendChild(o);});});}
+
+// TEMPERATURES
+function enregistrerTemperature(){let ch=document.getElementById('saisieChambreSelect').value;let t=document.getElementById('temperatureInput').value;if(!t)return;let d=JSON.parse(localStorage.getItem('temp_all')||'[]');d.push({date:new Date().toLocaleString(),chambre:ch,temperature:t,prenom:prenomUtilisateur,nom:nomUtilisateur,classe:classeUtilisateur});localStorage.setItem('temp_all',JSON.stringify(d));alert('Enregistré');}
+
+// HISTORIQUE
+function refreshHistorique(){let d=JSON.parse(localStorage.getItem('temp_all')||'[]');let t=document.getElementById('historiqueTable');t.innerHTML='<tr><th>Date</th><th>Chambre</th><th>Temp</th><th>Nom</th><th>Classe</th></tr>';d.forEach(e=>{let r=document.createElement('tr');r.innerHTML=`<td>${e.date}</td><td>${e.chambre}</td><td>${e.temperature}</td><td>${e.prenom} ${e.nom}</td><td>${e.classe}</td>`;t.appendChild(r);});}
+
+// INIT CLASSES
+if(getClasses().length===0){saveClasses(['SRA','SRB']);}
+updateChambresList();updateClassesList();
+</script>
+</body></html>
